@@ -5,8 +5,3 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     name VARCHAR(100) NOT NULL
 );
-
--- Добавим тестового пользователя
-INSERT INTO users (email, password, name)
-VALUES ('student@mail.ru', '12345', 'Адалинская и Степук');
-

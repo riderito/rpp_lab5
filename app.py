@@ -1,6 +1,7 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for
 from flask_login import LoginManager, UserMixin, login_user, logout_user, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
 import psycopg2
 
 # Функция для подключения к базе данных
@@ -44,12 +45,14 @@ class User(UserMixin):
     # Вставляем нового пользователя в БД
     @classmethod
     def create(cls, name, email, password):
+        # Хэшируем пароль перед записью в БД
+        password_hash = generate_password_hash(password)
         conn = get_db_connection()
         try:
             with conn.cursor() as cur:
                 cur.execute(
                     "INSERT INTO users (name, email, password) VALUES (%s, %s, %s) RETURNING id;",
-                    (name, email, password)
+                    (name, email, password_hash)
                 )
                 new_id = cur.fetchone()[0]
             conn.commit()
@@ -129,8 +132,8 @@ def login_post():
     if user is None:
         return render_template("login.html", message="Пользователь с таким email не найден")
 
-    # Проверка пароля
-    if password != user.password:
+    # Сравниваем введённый пароль с хранимым хэшем
+    if not check_password_hash(user.password, password):
         return render_template("login.html", message="Неправильный пароль")
 
     # Вызывает user.get_id(), записывает значение в сессию
